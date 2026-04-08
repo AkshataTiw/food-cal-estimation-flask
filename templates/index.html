@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Food AI</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+body {
+    font-family: 'Segoe UI';
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: white;
+    text-align: center;
+}
+
+.container {
+    background: rgba(255,255,255,0.1);
+    backdrop-filter: blur(10px);
+    padding: 30px;
+    margin: 40px auto;
+    width: 80%;
+    border-radius: 15px;
+}
+
+button {
+    padding: 10px;
+    border-radius: 8px;
+    border: none;
+    background: #00c6ff;
+    color: white;
+    cursor: pointer;
+}
+
+button:hover {
+    transform: scale(1.05);
+}
+
+.images {
+    display: flex;
+    justify-content: center;
+    gap: 40px;
+}
+
+img {
+    max-width: 300px;
+    border-radius: 10px;
+}
+
+table {
+    width: 100%;
+    margin-top: 20px;
+    border-collapse: collapse;
+}
+
+th, td {
+    padding: 10px;
+    background: rgba(255,255,255,0.2);
+}
+
+.chart-container {
+    width: 50%;
+    margin: auto;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h2>🍽️ Food Detection & Calorie Estimation</h2>
+
+<div id="loader" style="display:none;">⏳ Processing...</div>
+
+<form method="POST" enctype="multipart/form-data" onsubmit="showLoader()">
+<input type="file" name="image" required>
+<button type="submit">Predict</button>
+</form>
+
+{% if image_name %}
+<div class="images">
+<div>
+<h3>Uploaded</h3>
+<img src="/uploads/{{ image_name }}">
+</div>
+
+<div>
+<h3>Detection</h3>
+<img src="/uploads/output.jpg">
+</div>
+</div>
+{% endif %}
+
+{% if results %}
+
+<table>
+<tr>
+<th>S.No</th>
+<th>Food</th>
+<th>Weight</th>
+<th>Calories</th>
+</tr>
+
+{% for row in results %}
+<tr>
+<td>{{ row[0] }}</td>
+<td>{{ row[1] }}</td>
+<td>{{ "%.2f"|format(row[2]) }}</td>
+<td>{{ "%.2f"|format(row[3]) }}</td>
+</tr>
+{% endfor %}
+</table>
+
+<h3>Total Calories: {{ total }}</h3>
+
+<form method="POST" action="/download">
+<input type="hidden" name="data" value='{{ results | tojson | safe }}'>
+<button>⬇ Download CSV</button>
+</form>
+
+<div class="chart-container" id="chartData"
+     data-chart='{{ chart_data | tojson | safe if chart_data else "[]" }}'>
+<canvas id="chart"></canvas>
+</div>
+
+<script>
+function showLoader(){
+document.getElementById("loader").style.display="block";
+}
+
+const chartDiv = document.getElementById("chartData");
+if(chartDiv){
+const data = JSON.parse(chartDiv.getAttribute("data-chart"));
+if(data.length>0){
+new Chart(document.getElementById("chart"),{
+type:'pie',
+data:{
+labels:data.map(x=>x[0]),
+datasets:[{data:data.map(x=>x[1])}]
+}
+});
+}
+}
+</script>
+
+{% endif %}
+
+</div>
+
+</body>
+</html>
